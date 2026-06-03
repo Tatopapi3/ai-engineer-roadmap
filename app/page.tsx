@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { roadmap, DAY_LABELS, type RoadmapDay, type RoadmapWeek } from "@/data/roadmap";
 
 const PHASE_COLORS: Record<string, string> = {
@@ -78,22 +80,96 @@ function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: Road
   );
 }
 
+const mdComponents = {
+  h1: ({ children }: { children?: React.ReactNode }) => <h3 className="text-base font-bold text-gray-900 mt-5 mb-2">{children}</h3>,
+  h2: ({ children }: { children?: React.ReactNode }) => <h3 className="text-base font-bold text-gray-900 mt-5 mb-2">{children}</h3>,
+  h3: ({ children }: { children?: React.ReactNode }) => <h4 className="text-sm font-bold text-gray-800 mt-4 mb-1">{children}</h4>,
+  p: ({ children }: { children?: React.ReactNode }) => <p className="text-sm text-gray-700 leading-relaxed mb-3">{children}</p>,
+  ul: ({ children }: { children?: React.ReactNode }) => <ul className="list-disc pl-5 mb-3 space-y-1">{children}</ul>,
+  ol: ({ children }: { children?: React.ReactNode }) => <ol className="list-decimal pl-5 mb-3 space-y-1">{children}</ol>,
+  li: ({ children }: { children?: React.ReactNode }) => <li className="text-sm text-gray-700 leading-relaxed">{children}</li>,
+  strong: ({ children }: { children?: React.ReactNode }) => <strong className="font-semibold text-gray-900">{children}</strong>,
+  code: ({ inline, children }: { inline?: boolean; children?: React.ReactNode }) =>
+    inline
+      ? <code className="bg-gray-100 text-violet-700 text-xs px-1.5 py-0.5 rounded font-mono">{children}</code>
+      : <code className="block bg-gray-950 text-green-300 text-xs p-4 rounded-lg overflow-x-auto font-mono leading-relaxed whitespace-pre">{children}</code>,
+  pre: ({ children }: { children?: React.ReactNode }) => <div className="mb-4 rounded-lg overflow-hidden">{children}</div>,
+  blockquote: ({ children }: { children?: React.ReactNode }) => <blockquote className="border-l-4 border-violet-300 pl-4 italic text-gray-600 my-3">{children}</blockquote>,
+};
+
 function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void }) {
   if (!day) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/20" onClick={onClose}>
-      <div className="bg-white h-full w-full max-w-md shadow-2xl p-8 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-700 text-sm mb-6">← Back</button>
-        {day.status === "checkpoint" && (
-          <span className="text-[10px] font-bold uppercase tracking-widest text-white bg-pink-500 px-2 py-0.5 rounded-full block w-fit mb-4">✦ Checkpoint</span>
-        )}
-        <h2 className="text-xl font-bold text-gray-900 mb-3">{day.title}</h2>
-        {day.description && <p className="text-gray-600 leading-relaxed mb-6">{day.description}</p>}
-        {day.link && (
-          <a href={day.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-blue-600 hover:underline">
-            Resource →
-          </a>
-        )}
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className="bg-white h-full w-full max-w-lg shadow-2xl overflow-y-auto flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center gap-3">
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors p-1 rounded-lg hover:bg-gray-100">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+          </button>
+          {day.status === "checkpoint" && (
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white bg-pink-500 px-2 py-0.5 rounded-full">✦ Checkpoint</span>
+          )}
+          <h2 className="text-base font-bold text-gray-900 flex-1 truncate">{day.title}</h2>
+        </div>
+
+        {/* Body */}
+        <div className="px-6 py-6 flex-1">
+          {/* Description */}
+          {day.description && (
+            <p className="text-sm text-gray-500 bg-gray-50 rounded-lg px-4 py-3 mb-6 border border-gray-100 leading-relaxed">
+              {day.description}
+            </p>
+          )}
+
+          {/* Main content (markdown) */}
+          {day.content && (
+            <div className="mb-6">
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
+                {day.content}
+              </ReactMarkdown>
+            </div>
+          )}
+
+          {/* Resources */}
+          {day.resources && day.resources.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3">Resources</h3>
+              <div className="flex flex-col gap-2">
+                {day.resources.map((r) => (
+                  <a
+                    key={r.url}
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg px-3 py-2.5 border border-blue-100 transition-all"
+                  >
+                    <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                    <span className="group-hover:underline">{r.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Interview tip */}
+          {day.interviewTip && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-amber-500">💡</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-amber-700">Interview Tip</span>
+              </div>
+              <p className="text-sm text-amber-900 leading-relaxed italic">{day.interviewTip}</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
