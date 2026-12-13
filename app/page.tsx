@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import CoachChat from "@/components/CoachChat";
 import { roadmap, DAY_LABELS, type RoadmapDay, type RoadmapWeek } from "@/data/roadmap";
 
 const PHASE_COLORS: Record<string, string> = {
@@ -29,8 +30,8 @@ const PHASE_LIGHT: Record<string, string> = {
   "Get Hired":              "bg-green-50 border-green-200",
 };
 
-function DayCard({ d, dayLabel, phaseColor, phaseLight, onClick }: {
-  d: RoadmapDay; dayLabel: string; phaseColor: string; phaseLight: string; onClick: () => void;
+function DayCard({ d, dayLabel, phaseColor, phaseLight, onClick, i }: {
+  d: RoadmapDay; dayLabel: string; phaseColor: string; phaseLight: string; onClick: () => void; i: number;
 }) {
   const isRest = d.status === "rest";
   const isCheckpoint = d.status === "checkpoint";
@@ -38,9 +39,10 @@ function DayCard({ d, dayLabel, phaseColor, phaseLight, onClick }: {
     <button
       onClick={isRest ? undefined : onClick}
       disabled={isRest}
-      className={`relative flex flex-col rounded-xl border text-left transition-all p-3 min-h-[110px] ${
+      style={{ "--i": i } as React.CSSProperties}
+      className={`rise relative flex flex-col rounded-2xl border text-left transition-all duration-200 p-3 min-h-[110px] ${
         isRest ? "bg-gray-50 border-gray-100 cursor-default opacity-40"
-               : `${phaseLight} border hover:shadow-md hover:-translate-y-0.5 cursor-pointer`
+               : `${phaseLight} border hover:shadow-xl hover:shadow-violet-500/10 hover:-translate-y-1 cursor-pointer`
       }`}
     >
       <div className="flex items-center justify-between mb-2">
@@ -58,7 +60,7 @@ function DayCard({ d, dayLabel, phaseColor, phaseLight, onClick }: {
   );
 }
 
-function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: RoadmapDay) => void }) {
+function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: RoadmapDay, weekNo: number) => void }) {
   const phaseColor = PHASE_COLORS[week.phase] ?? "bg-gray-600";
   const phaseLight = PHASE_LIGHT[week.phase] ?? "bg-gray-50 border-gray-200";
   return (
@@ -72,8 +74,8 @@ function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: Road
         <p className="text-xs text-gray-500 mt-0.5">{week.goal}</p>
       </div>
       <div className="grid grid-cols-7 gap-2">
-        {week.days.map((d) => (
-          <DayCard key={d.day} d={d} dayLabel={DAY_LABELS[d.day - 1]} phaseColor={phaseColor} phaseLight={phaseLight} onClick={() => onDayClick(d)} />
+        {week.days.map((d, i) => (
+          <DayCard key={d.day} i={i} d={d} dayLabel={DAY_LABELS[d.day - 1]} phaseColor={phaseColor} phaseLight={phaseLight} onClick={() => onDayClick(d, week.week)} />
         ))}
       </div>
     </div>
@@ -97,7 +99,7 @@ const mdComponents = {
   blockquote: ({ children }: { children?: React.ReactNode }) => <blockquote className="border-l-4 border-violet-300 pl-4 italic text-gray-600 my-3">{children}</blockquote>,
 };
 
-function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void }) {
+function Drawer({ day, week, onClose }: { day: RoadmapDay | null; week: number; onClose: () => void }) {
   if (!day) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm" onClick={onClose}>
@@ -106,7 +108,7 @@ function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void 
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center gap-3">
+        <div className="sticky top-0 glass border-b border-gray-100 px-6 py-4 flex items-center gap-3">
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors p-1 rounded-lg hover:bg-gray-100">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -169,6 +171,8 @@ function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void 
               <p className="text-sm text-amber-900 leading-relaxed italic">{day.interviewTip}</p>
             </div>
           )}
+
+          {day.status !== "rest" && <CoachChat week={week} day={day.day} />}
         </div>
       </div>
     </div>
@@ -176,14 +180,14 @@ function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void 
 }
 
 export default function Home() {
-  const [activeDay, setActiveDay] = useState<RoadmapDay | null>(null);
+  const [active, setActive] = useState<{ day: RoadmapDay; week: number } | null>(null);
   const phases = Array.from(new Set(roadmap.map((w) => w.phase)));
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b border-gray-200 px-6 py-5 sticky top-0 z-10">
+    <div className="min-h-screen">
+      <div className="glass border-b border-white/70 px-6 py-5 sticky top-0 z-10">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold text-gray-900">AI Engineer Roadmap</h1>
+            <h1 className="text-lg font-extrabold tracking-tight gradient-text">AI Engineer Roadmap</h1>
             <p className="text-xs text-gray-500 mt-0.5">{roadmap.length} weeks · {roadmap.flatMap(w => w.days.filter(d => d.status === "checkpoint")).length} checkpoints · build-first</p>
           </div>
           <div className="flex gap-3 text-xs text-gray-500 items-center">
@@ -193,7 +197,7 @@ export default function Home() {
           </div>
         </div>
       </div>
-      <div className="bg-white border-b border-gray-100 px-6 py-2 sticky top-[61px] z-10">
+      <div className="glass border-b border-white/70 px-6 py-2 sticky top-[61px] z-10">
         <div className="max-w-5xl mx-auto flex gap-2 overflow-x-auto pb-1">
           {phases.map((phase) => (
             <a key={phase} href={`#${phase.replace(/\s+/g, "-")}`} className={`text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap text-white ${PHASE_COLORS[phase] ?? "bg-gray-500"}`}>
@@ -203,6 +207,29 @@ export default function Home() {
         </div>
       </div>
       <main className="max-w-5xl mx-auto px-6 py-8">
+        <section className="rise mb-10 pt-4">
+          <p className="inline-block text-[11px] font-bold uppercase tracking-widest text-violet-700 bg-violet-100/80 border border-violet-200 rounded-full px-3 py-1 mb-4">Build-first · {roadmap.length} weeks</p>
+          <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.05] text-gray-900 max-w-3xl">
+            From &ldquo;I can code&rdquo; to <span className="gradient-text">shipping production AI.</span>
+          </h2>
+          <p className="mt-4 text-base text-gray-500 max-w-2xl leading-relaxed">
+            One focused task a day, a checkpoint at the end of each phase, and a coach on every lesson that quizzes you like an interviewer would. Click any day to open it.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            {[
+              [String(roadmap.length), "weeks"],
+              [String(phases.length), "phases"],
+              [String(roadmap.flatMap((w) => w.days).filter((d) => d.status !== "rest").length), "lessons"],
+              [String(roadmap.flatMap((w) => w.days).filter((d) => d.status === "checkpoint").length), "checkpoints"],
+            ].map(([n, l]) => (
+              <div key={l} className="glass border border-white/80 shadow-sm rounded-2xl px-4 py-2.5">
+                <span className="text-xl font-extrabold gradient-text tabular-nums">{n}</span>
+                <span className="ml-2 text-xs font-medium text-gray-500">{l}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <div className="grid grid-cols-7 gap-2 mb-4">
           {DAY_LABELS.map((l) => (
             <div key={l} className="text-center text-[10px] font-bold text-gray-400 uppercase tracking-widest">{l}</div>
@@ -215,12 +242,12 @@ export default function Home() {
               <span className="text-sm font-bold text-gray-700">{phase}</span>
             </div>
             {roadmap.filter((w) => w.phase === phase).map((week) => (
-              <WeekRow key={week.week} week={week} onDayClick={setActiveDay} />
+              <WeekRow key={week.week} week={week} onDayClick={(day, week) => setActive({ day, week })} />
             ))}
           </div>
         ))}
       </main>
-      <Drawer day={activeDay} onClose={() => setActiveDay(null)} />
+      <Drawer day={active?.day ?? null} week={active?.week ?? 0} onClose={() => setActive(null)} />
     </div>
   );
 }

@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Ask the coach
+
+Every study day's drawer has a chat grounded in that day's lesson: explain it simply, quiz me with an interview question, or suggest something to build. It calls Claude through `app/api/coach/route.ts` (rate limited per IP, nothing stored).
+
+```bash
+cp .env.example .env.local   # then set ANTHROPIC_API_KEY
+npm install && npm run dev
+```
+
+Optional: `ANTHROPIC_MODEL` (default `claude-haiku-5-5`).
