@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import CoachChat from "@/components/CoachChat";
 import { roadmap, DAY_LABELS, type RoadmapDay, type RoadmapWeek } from "@/data/roadmap";
 
 const PHASE_COLORS: Record<string, string> = {
@@ -58,7 +59,7 @@ function DayCard({ d, dayLabel, phaseColor, phaseLight, onClick }: {
   );
 }
 
-function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: RoadmapDay) => void }) {
+function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: RoadmapDay, weekNo: number) => void }) {
   const phaseColor = PHASE_COLORS[week.phase] ?? "bg-gray-600";
   const phaseLight = PHASE_LIGHT[week.phase] ?? "bg-gray-50 border-gray-200";
   return (
@@ -73,7 +74,7 @@ function WeekRow({ week, onDayClick }: { week: RoadmapWeek; onDayClick: (d: Road
       </div>
       <div className="grid grid-cols-7 gap-2">
         {week.days.map((d) => (
-          <DayCard key={d.day} d={d} dayLabel={DAY_LABELS[d.day - 1]} phaseColor={phaseColor} phaseLight={phaseLight} onClick={() => onDayClick(d)} />
+          <DayCard key={d.day} d={d} dayLabel={DAY_LABELS[d.day - 1]} phaseColor={phaseColor} phaseLight={phaseLight} onClick={() => onDayClick(d, week.week)} />
         ))}
       </div>
     </div>
@@ -97,7 +98,7 @@ const mdComponents = {
   blockquote: ({ children }: { children?: React.ReactNode }) => <blockquote className="border-l-4 border-violet-300 pl-4 italic text-gray-600 my-3">{children}</blockquote>,
 };
 
-function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void }) {
+function Drawer({ day, week, onClose }: { day: RoadmapDay | null; week: number; onClose: () => void }) {
   if (!day) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-sm" onClick={onClose}>
@@ -169,6 +170,8 @@ function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void 
               <p className="text-sm text-amber-900 leading-relaxed italic">{day.interviewTip}</p>
             </div>
           )}
+
+          {day.status !== "rest" && <CoachChat week={week} day={day.day} />}
         </div>
       </div>
     </div>
@@ -176,7 +179,7 @@ function Drawer({ day, onClose }: { day: RoadmapDay | null; onClose: () => void 
 }
 
 export default function Home() {
-  const [activeDay, setActiveDay] = useState<RoadmapDay | null>(null);
+  const [active, setActive] = useState<{ day: RoadmapDay; week: number } | null>(null);
   const phases = Array.from(new Set(roadmap.map((w) => w.phase)));
   return (
     <div className="min-h-screen bg-gray-50">
@@ -215,12 +218,12 @@ export default function Home() {
               <span className="text-sm font-bold text-gray-700">{phase}</span>
             </div>
             {roadmap.filter((w) => w.phase === phase).map((week) => (
-              <WeekRow key={week.week} week={week} onDayClick={setActiveDay} />
+              <WeekRow key={week.week} week={week} onDayClick={(day, week) => setActive({ day, week })} />
             ))}
           </div>
         ))}
       </main>
-      <Drawer day={activeDay} onClose={() => setActiveDay(null)} />
+      <Drawer day={active?.day ?? null} week={active?.week ?? 0} onClose={() => setActive(null)} />
     </div>
   );
 }
