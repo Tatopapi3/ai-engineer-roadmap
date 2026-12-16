@@ -1,47 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Engineer Roadmap
 
-## Getting Started
+**A build-first path to becoming an AI Engineer: 14 weeks, 9 phases, one focused task a day, and a checkpoint at the end of every phase.**
 
-First, run the development server:
+> **This roadmap now lives inside VibePath, with a page per lesson, saved progress and the VibePath tutor as your coach:**
+> **<https://vibepath-olive.vercel.app/roadmap>**
+> New lessons and the upcoming AI Product Engineer roadmap are added there. This repository is the original standalone version and is kept for reference.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## What is in it
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **14 weeks, 9 phases**: Foundations, LLMs & RAG, Agents & Orchestration, Ops & Evaluation, Safety & Ethics, ML/DL Foundations, Signal Project, Resume & Interviews, Get Hired.
+- **70 lessons and 10 checkpoints.** Each lesson has a short task, a full explanation with code, curated resources and an interview tip.
+- **A coach on every lesson** (this standalone version): explain it simply, quiz you with one interview question, or suggest something to build. It is grounded in the lesson itself and rate limited per IP.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Ask the coach
-
-Every study day's drawer has a chat grounded in that day's lesson: explain it simply, quiz me with an interview question, or suggest something to build. It calls Claude through `app/api/coach/route.ts` (rate limited per IP, nothing stored).
+## Run the standalone version
 
 ```bash
-cp .env.example .env.local   # then set ANTHROPIC_API_KEY
-npm install && npm run dev
+cp .env.example .env.local   # set ANTHROPIC_API_KEY for the coach
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
 Optional: `ANTHROPIC_MODEL` (default `claude-haiku-5-5`).
+
+## Structure
+
+```
+data/roadmap.ts           all weeks, days, lessons, resources and interview tips
+app/page.tsx              the 7-day week grid and the lesson drawer
+app/api/coach/route.ts    the grounded coach (Claude, rate limited)
+components/CoachChat.tsx  the chat inside each lesson
+```
+
+## Tech
+
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, `react-markdown`, Anthropic SDK.
+
+Built by Juan Fernandez, AI Product Engineer · [Portfolio](https://juanfernandez-portfolio.vercel.app) · [VibePath](https://vibepath-olive.vercel.app)
